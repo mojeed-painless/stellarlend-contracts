@@ -5,7 +5,6 @@ use super::*;
 use ed25519_dalek::{Signer, SigningKey};
 use soroban_sdk::{testutils::Address as _, Bytes, BytesN, Env, Vec};
 
-
 #[test]
 fn validator_pause_test_compile_smoke() {}
 fn sign_payload(signing_key: &SigningKey, payload_bytes: &BytesN<32>) -> BytesN<64> {
@@ -43,8 +42,7 @@ fn test_guardian_pause_unpause_happy_path() {
 
     let bridge_id = Bytes::from_slice(&env, b"test_bridge");
     let admin = Address::generate(&env);
-    client.initialize(&validators, &bridge_id);
-    client.set_admin(&admin);
+    client.initialize(&admin, &validators, &bridge_id);
     client.set_guardian(&admin, &guardian_pk).unwrap();
 
     assert_eq!(client.get_guardian_nonce(), 0);
@@ -86,12 +84,10 @@ fn test_guardian_replay_and_cross_bridge() {
     let admin_a = Address::generate(&env);
     let admin_b = Address::generate(&env);
 
-    client_a.initialize(&validators, &Bytes::from_slice(&env, b"bridge_a"));
-    client_a.set_admin(&admin_a);
+    client_a.initialize(&admin_a, &validators, &Bytes::from_slice(&env, b"bridge_a"));
     client_a.set_guardian(&admin_a, &guardian_pk).unwrap();
 
-    client_b.initialize(&validators, &Bytes::from_slice(&env, b"bridge_b"));
-    client_b.set_admin(&admin_b);
+    client_b.initialize(&admin_b, &validators, &Bytes::from_slice(&env, b"bridge_b"));
     client_b.set_guardian(&admin_b, &guardian_pk).unwrap();
 
     let expires = u64::MAX;
@@ -136,11 +132,13 @@ fn test_set_guardian_non_admin_rejected() {
     let contract_id = env.register(Bridge, ());
     let client = BridgeClient::new(&env, &contract_id);
 
-    let validators = make_validators(&env);
-    client.initialize(&validators, &Bytes::from_slice(&env, b"bridge_non_admin_test"));
-
     let admin = Address::generate(&env);
-    client.set_admin(&admin);
+    let validators = make_validators(&env);
+    client.initialize(
+        &admin,
+        &validators,
+        &Bytes::from_slice(&env, b"bridge_non_admin_test"),
+    );
 
     let non_admin = Address::generate(&env);
     let guardian_pk = BytesN::from_array(&env, &[9u8; 32]);
@@ -149,6 +147,7 @@ fn test_set_guardian_non_admin_rejected() {
     // Expect Err(Ok(NotAdmin))
     assert!(
         matches!(result, Err(Ok(BridgeError::NotAdmin))),
-        "expected NotAdmin, got {:?}", result
+        "expected NotAdmin, got {:?}",
+        result
     );
 }

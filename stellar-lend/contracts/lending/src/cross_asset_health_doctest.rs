@@ -26,8 +26,9 @@
 //! `$0.50 = 5_000_000`, `$1.00 = 10_000_000`, `$2.00 = 20_000_000`.
 
 #[cfg(test)]
+#[allow(clippy::module_inception)]
 mod cross_asset_health_doctest {
-    use super::*;
+    use crate::*;
     use soroban_sdk::testutils::Address as _;
     use soroban_sdk::{Address, Env};
 
